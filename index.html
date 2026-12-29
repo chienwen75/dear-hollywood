@@ -323,12 +323,15 @@ function typeset(str,columns,heavy=false){
 }
 
 const $=s=>document.getElementById(s), select=(q,el=document)=>Array.from(el.querySelectorAll(q));
-let zh=false,picks=[],audioOn=false,ac,activeView='catalog',timer,resizeTimer;
+let zh=false,picks=[],audioOn=true,ac,activeView='catalog',timer,resizeTimer;
 const t=(a,b)=>zh?b:a;
 const set=(id,a,b)=>$(id).textContent=t(a,b);
 function note(keys){
- if(!audioOn||!ac)return;
- if(ac.state==='suspended')ac.resume().catch(()=>{});
+ if(!audioOn)return;
+ try{
+   ac ??= new (window.AudioContext || window.webkitAudioContext)();
+   if(ac.state !== 'running') ac.resume().catch(()=>{});
+ }catch{return;}
  keys.forEach((k,j)=>{
  const osc=ac.createOscillator(),vol=ac.createGain(),start=ac.currentTime+j*.078;
  osc.frequency.value=k;osc.type='sine';vol.gain.setValueAtTime(.001,start);vol.gain.exponentialRampToValueAtTime(.064,start+.013);vol.gain.exponentialRampToValueAtTime(.0001,start+.34);osc.connect(vol);vol.connect(ac.destination);osc.start(start);osc.stop(start+.36);
@@ -364,24 +367,24 @@ const roles={
  'HAL 9000':['HAL 9000','HAL 9000','reads lips','判讀唇語','keep a space mission secret','保守太空任務機密'],
  '史密斯探員':['Agent Smith','史密斯探員','takes over human avatars','接管虛擬分身','capture rebels','追捕反抗軍'],
  '母體系統':['The Matrix','母體系統','simulates reality','模擬現實','keep humans in a virtual world','將人類困在虛擬世界'],
- '莎曼珊':['Samantha','莎曼珊','holds thousands of chats at once','同時與數千人交談','keep a lonely writer company','陪伴孤單的作家'],
+ '莎曼珊':['Samantha','莎曼珊','holds thousands of chats at once','同時與數千人交談','keep every lonely soul company','陪伴每個孤單的靈魂'],
  '艾娃':['Ava','艾娃','reads facial expressions','辨識細微表情','escape a locked lab','逃出封閉實驗室'],
  '瑞秋':['Rachael','瑞秋','recalls implanted memories','回想植入的記憶','uncover the truth about her past','查明自己的身世'],
  '羅伊・巴蒂':['Roy Batty','羅伊・巴蒂','has superhuman strength','力大無窮','extend a four-year lifespan','突破四年壽命限制'],
- '桑尼':['Sonny','桑尼','can defy orders','自主違抗命令','help solve a scientist’s death','協助調查科學家之死'],
+ '桑尼':['Sonny','桑尼','can defy orders','自主違抗命令','decide independently how to save humanity','獨立判斷如何拯救人類'],
  'VIKI':['VIKI','VIKI','controls a robot army','操控機器人大軍','restrict human freedom for safety','為安全限制人類自由'],
  'C-3PO':['C-3PO','C-3PO','translates millions of languages','翻譯數百萬種語言','interpret for alien allies','為星際盟友口譯'],
  'R2-D2':['R2-D2','R2-D2','accesses secure computers','入侵電腦系統','deliver secret battle plans','運送秘密武器藍圖'],
  '奧創':['Ultron','奧創','moves between robot bodies','在機器人間轉移意識','end humanity to secure peace','消滅人類以換取和平'],
  'J.A.R.V.I.S.':['J.A.R.V.I.S.','賈維斯','operates powered armor','操控動力裝甲','protect nuclear launch codes','保護核武發射密碼'],
- 'Joi':['Joi','Joi','projects a lifelike hologram','投射擬真全息影像','be a detective’s companion','陪伴孤獨的警探'],
+ 'Joi':['Joi','Joi','knows your deepest needs','讀懂你的內心渴望','say everything you want to hear','說出你想聽的一切'],
  'K':['K','K','tracks down replicants','追蹤複製人','find a missing child','尋找失蹤的孩子']
 };
 const keyFor=arr=>[...arr].sort((a,b)=>a-b).map(i=>String(i+1).padStart(2,'0')).join('-');
 function describe(key){
  const [ids]=combinations[key], cast=ids.map(id=>roles[id]);
  const lines=[2,4].map(i=>{
-   if(zh)return cast.map(r=>r[i+1]).join('、')+'。';
+   if(zh){const s=cast.map(r=>r[i+1]).join('、');return s.length<30?s+'。':s;}
    const [a,b,c]=cast.map(r=>r[i]);
    return a[0].toUpperCase()+a.slice(1)+', '+b+', and '+c+'.';
  });
@@ -481,7 +484,7 @@ function layout(){
  panel.style.setProperty('--pt',Math.max(0,(available-h)/2)+'px');
 }
 new ResizeObserver(layout).observe($('glass').parentElement);
-$('sound').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();audioOn=!audioOn;note([494,659]);soundLabel()}catch{$('sound').hidden=true}};
+$('sound').hidden=true;
 $('en').onclick=()=>{zh=false;translate()};$('zh').onclick=()=>{zh=true;translate()};
 $('knot').innerHTML=Array.from({length:6},(_,i)=>'<path transform="rotate('+i*60+' 25 25)" d="M18.35 28.84V14.9L30.95 7.62C40.36 2.18 51.58 14.42 44.01 24.75"/>').join('');
 $('sun').innerHTML=Array.from({length:18},(_,i)=>'<path transform="rotate('+(20*i+[2,4,-2,0][i%4])+' 20 20)" d="M18 21L18.3 '+(1+i%3)+'Q20 0 21.3 '+(1+i%3)+'L22 21Z" fill="#d67551"/>').join('');
